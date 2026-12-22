@@ -1,75 +1,59 @@
 # Passradar
 
-Gratis Android-app med åpen kildekode som sier fra når det blir ledig en **tidligere time for pass eller nasjonalt ID-kort** hos politiet.
+Gratis Android-app med åpen kildekode som hjelper deg å finne et **pass- og ID-kontor** hos politiet: liste, kart og avstand, med lenke til politiets timebestilling.
 
-Det er ofte fullbooket i uker og måneder, men avbestillinger skjer hele tiden. I stedet for å sjekke politiets nettside igjen og igjen, følger du kontorene du kan reise til, og får et varsel når en bedre time dukker opp.
+> **Varslene er stoppet.** Passradar varslet tidligere om ledige timer for pass og nasjonalt ID-kort. I desember 2026 flyttet politiet timebestillingen til politiet.no, og nå må du logge inn med ID-porten for å se ledige timer. Fra versjon 1.3.0 viser appen derfor ikke ledige timer, og den sender ingen varsler om dem. Eldre versjoner finner heller ingen timer, selv om de fortsatt sier at varsler er på.
 
 *[English below](#english)*
 
 <p>
   <img src="fastlane/metadata/android/nb-NO/images/phoneScreenshots/1_oversikt.png" width="200" alt="Oversikt">
   <img src="fastlane/metadata/android/nb-NO/images/phoneScreenshots/2_kart.png" width="200" alt="Kart">
-  <img src="fastlane/metadata/android/nb-NO/images/phoneScreenshots/4_tider.png" width="200" alt="Ledige timer">
-  <img src="fastlane/metadata/android/nb-NO/images/phoneScreenshots/7_morkt.png" width="200" alt="Mørkt tema">
+  <img src="fastlane/metadata/android/nb-NO/images/phoneScreenshots/3_kontor.png" width="200" alt="Et kontor">
+  <img src="fastlane/metadata/android/nb-NO/images/phoneScreenshots/4_morkt.png" width="200" alt="Mørkt tema">
 </p>
 
-## Bli tester på Google Play
+## Last ned
 
-Passradar er i lukket test på Google Play. For å slippe appen fri til alle krever Google minst 12 testere som har den i 14 dager. Har du en Android-telefon, hjelper du til slik:
+Passradar er gratis på [Google Play](https://play.google.com/store/apps/details?id=io.github.passradar). Du kan også laste ned APK-filen fra [Releases](../../releases), se [Installere](#installere).
 
-1. Bli med i testgruppa: [groups.google.com/g/passradar-testere](https://groups.google.com/g/passradar-testere)
-2. Åpne [play.google.com/apps/testing/io.github.passradar](https://play.google.com/apps/testing/io.github.passradar) og trykk «Become a tester»
-3. Installer appen fra [Google Play](https://play.google.com/store/apps/details?id=io.github.passradar), og behold den i minst 14 dager
-
-Bruk samme Google-konto som på telefonen. Butikklenken virker først når du har blitt tester. Feil og ønsker tas imot som [saker (issues)](../../issues).
+Feil og ønsker tas imot som [saker (issues)](../../issues).
 
 ## Funksjoner
 
-- **Varsel** når det blir ledig en tidligere time ved kontorene du følger – følg så mange du vil
-- Velg hva som er verdt et varsel: alle tidligere timer, timer innen et antall uker, eller timer før en bestemt dato
-- **Ventetid** for hvert kontor, med kontorene du følger øverst og resten sortert etter avstand fra deg («Nær meg» er standard)
-- **Kart** med fargekoder for ventetid (kartdata fra Kartverket), også i mørk utgave
-- **Kalender** med ledige datoer og klokkeslett for hvert kontor
-- **Direktelenke** til politiets timebestilling med kontor og tjeneste ferdig valgt
-- Alle tjenestene i timebestillingen (pass/ID-kort, hente ferdig pass, ID-kort for EU/EØS-borgere osv.), for 1–9 personer
+- **Kontorliste** med politiets pass- og ID-kontorer i hele landet, med adresser og søk
+- **Avstand:** kontorene nærmest deg først («Nær meg» er standard), ellers i alfabetisk rekkefølge
+- **Kart** over kontorene (kartdata fra Kartverket), også i mørk utgave
+- **Tjenester:** velg hva du trenger time til (pass/ID-kort, fødselsnummer osv.), og se bare kontorene som tilbyr det
+- **Favoritter** øverst i lista og med stjerne på kartet
+- **Lenke** til politiets timebestilling, der du logger inn og velger tjeneste, kontor og tidspunkt selv
 - **Lyst og mørkt tema**, Material 3 med «liquid glass» (uskarpt glass på Android 12+, ugjennomsiktig på eldre)
-- Hjelp til å slå av **batterioptimalisering og strømsparing**, med lenker rett til riktig innstilling – også Samsungs «apper i hvilemodus» og tilsvarende hos andre produsenter
 - Virker på **Android 5.0 og nyere**, testet på Android 5 og Android 17
 - Norsk og engelsk: følger språket på telefonen, eller velg selv under *Innstillinger*
 
 ## Slik virker det
 
-Politiets timebestilling på [pass-og-id.politiet.no](https://pass-og-id.politiet.no/timebestilling/index.html) henter ledige timer fra et åpent grensesnitt. Appen spør det samme grensesnittet, på samme måte som nettsiden gjør når du klikker deg fram til et kontor.
+Listene over kontorer og tjenester ligger i appen. De ble hentet fra politiets timebestilling i oktober 2026, og kartposisjonene kommer fra Kartverket. Det eneste appen henter fra nettet, er kartet. Den kontakter ikke politiet: når du vil bestille, åpner den politiets egen side i nettleseren.
 
-Det finnes **ingen server**: telefonen din sjekker selv, så tjenesten koster ingenting å drive. Av hensyn til politiets system:
-
-- sjekker appen i bakgrunnen bare kontorene du følger, og aldri oftere enn hvert 15. minutt
-- henter den oversikten over alle kontorer rolig, to og to, og høyst én gang i timen av seg selv
-- sier den ærlig hvem den er (`User-Agent: Passradar/…`)
-- bestiller den aldri noe for deg: du bestiller selv på politiets side
+Fulgte du kontorer i en eldre versjon, ligger de som favoritter etter oppdateringen, og du får én beskjed om at varslene er stoppet. Etter det gjør ikke appen noe i bakgrunnen.
 
 Appen er laget fra bunnen av ut fra politiets offentlige nettside, og bygger ikke på koden til andre apper.
 
 ## Kjente begrensninger
 
-- Android kan utsette eller stoppe bakgrunnssjekker for å spare strøm. Appen spør én gang om å få kjøre i bakgrunnen, og kortet «Sørg for at varslene kommer fram» (under *Varsler* og *Innstillinger*) viser hva som eventuelt mangler.
-- Appen sjekker høyst hvert 15. minutt, så en avbestilt time kan bli tatt av noen andre før du rekker den.
-- Grensesnittet appen leser fra er offentlig, men ikke en dokumentert tjeneste fra politiet. Endrer politiet timebestillingen, må appen oppdateres.
-- Politiets timebestilling svarer bare på forbindelser fra Norge. I utlandet viser appen kontorene og kartet, men ingen ledige timer.
+- Appen kan ikke vise ledige timer. Politiet krever innlogging med ID-porten for det, og Passradar ber deg aldri om å logge inn.
+- Kontorlista blir bare oppdatert med nye versjoner av appen. Nye kontorer kan mangle, og nedlagte kan fortsatt stå der. Sjekk [politiets egen oversikt](https://www.politiet.no/tjenester/pass-og-id-kort/kontorer) før du reiser.
+- Politiets bestillingsside kan ikke åpnes med kontor eller tjeneste ferdig valgt.
 
 ## Personvern
 
-Ingen konto, ingen sporing, ingen reklame, ingen analyse. Appen kontakter bare `pass-og-id.politiet.no` (ledige timer) og `cache.kartverket.no` (kart). Det du følger, innstillingene dine og eventuell omtrentlig posisjon (avrundet, bare brukt til avstander) ligger bare på telefonen. Se [personvernerklæringen](PRIVACY.md).
+Ingen konto, ingen sporing, ingen reklame, ingen analyse. Appen kontakter bare `cache.kartverket.no` (kart). Favorittene, innstillingene dine og eventuell omtrentlig posisjon (avrundet, bare brukt til avstander) ligger bare på telefonen. Se [personvernerklæringen](PRIVACY.md).
 
 ## Installere
 
-Bli tester på Google Play (se [over](#bli-tester-på-google-play)), eller last ned APK-filen fra [Releases](../../releases) og åpne den på telefonen. Da må du tillate installasjon fra ukjente kilder for nettleseren eller filbehandleren du bruker. Versjonene fra Google Play og GitHub er signert ulikt, så bytter du kilde, må du avinstallere først.
+Installer fra [Google Play](https://play.google.com/store/apps/details?id=io.github.passradar), eller last ned APK-filen fra [Releases](../../releases) og åpne den på telefonen. Da må du tillate installasjon fra ukjente kilder for nettleseren eller filbehandleren du bruker. Versjonene fra Google Play og GitHub er signert ulikt, så bytter du kilde, må du avinstallere først.
 
-Etter installasjonen:
-
-1. Tillat posisjon om du vil ha kontorene nær deg først (valgfritt).
-2. Følg kontorene du kan reise til, og tillat varsler når appen spør.
-3. Svar ja når appen ber om å få kjøre i bakgrunnen. På Samsung, Xiaomi og lignende: følg også rådet i kortet «Sørg for at varslene kommer fram».
+Første gang du åpner appen, spør den om posisjonen din, så kontorene nær deg kan stå først. Det er valgfritt.
 
 ## Bygge selv
 
@@ -84,42 +68,44 @@ Krever JDK 17 eller nyere og Android SDK, eller bare [Android Studio](https://de
 
 Uten signeringsnøkkel blir release-APK-en signert med debug-nøkkelen, så den kan installeres for testing. Hvordan du lager en ekte nøkkel og publiserer, står i [PUBLISHING.md](PUBLISHING.md).
 
-### Teste varsler
+### Teste beskjeden om at varslene er stoppet
 
-Debug-bygget har en mottaker som later som den tidligste ledige datoen ved hvert kontor du følger nettopp ble ledig, og kjører en sjekk:
+Debug-bygget har en mottaker som viser beskjeden på nytt. Legg først til minst én favoritt. På Android 13 og nyere må du også tillate varsler i Android-innstillingene, for appen spør ikke lenger om det selv.
 
 ```bash
 adb shell am broadcast -n io.github.passradar.debug/io.github.passradar.DebugReceiver
 ```
 
-Varsellogikken er også dekket av enhetstester i `app/src/test`.
-
 ## Prosjektstruktur
 
 | Sti | Innhold |
 | --- | --- |
-| `app/src/main/java/io/github/passradar/data/` | Politiets API, lagring og logikk |
+| `app/src/main/java/io/github/passradar/data/` | Kontorliste, lagring og logikk, og politiets gamle API |
 | `app/src/main/java/io/github/passradar/domain/` | Når skal brukeren varsles? (`WatchEvaluator`), ventetid og søk |
-| `app/src/main/java/io/github/passradar/work/` | Bakgrunnssjekk med WorkManager |
+| `app/src/main/java/io/github/passradar/work/` | Bakgrunnssjekk med WorkManager (avlyser seg selv mens varslene er stoppet) |
 | `app/src/main/java/io/github/passradar/ui/` | Skjermene (Jetpack Compose); `ui/glass/` er glass-effekten |
 | `app/src/main/assets/offices.json` | Kontorliste med kartposisjoner |
-| `app/src/main/assets/services.json` | Tjenestelisten, til appen har fått hentet den fra politiet |
-| `app/src/play/AndroidManifest.xml` | Det som skiller Google Play-bygget fra de andre |
+| `app/src/main/assets/services.json` | Tjenesteliste |
+| `app/src/play/AndroidManifest.xml` | Det som skiller Google Play-bygget fra de andre (gjelder alle release-bygg mens varslene er stoppet) |
 | `fastlane/metadata/android/` | Butikktekster, ikon, funksjonsgrafikk og skjermbilder |
-| `tools/update_offices.py` | Oppdaterer kontor- og tjenestelisten (politiet + Kartverkets adresse-API) |
+| `tools/update_offices.py` | Lagde kontor- og tjenestelisten. **Virker ikke nå**, fordi politiets API er stengt |
 | `tools/make_icons.py` | Tegner PNG-ikonene for gamle Android-versjoner |
 | `tools/make_feature_graphic.ps1` | Tegner funksjonsgrafikken til Google Play |
 
 ### Vedlikehold
 
-- **Nye eller nedlagte kontorer eller tjenester:** kjør `python tools/update_offices.py`. Appen henter også listene selv (tjenestene hver dag, kontorene hver uke), men trenger filene for kartposisjoner og for at alle tjenestene kan velges før første henting har lyktes.
+- **Slå varslene på igjen:** Koden for ledige timer, ventetider og varsler er beholdt bak én bryter, `passradar.appointmentsOpen` i `gradle.properties`. Mens den er `false`, kontakter ikke appen politiet, planlegger ingen jobber og ber ikke om å få varsle eller kjøre i bakgrunnen. Åpner politiet dataene igjen:
+  1. Tilpass `data/PolitietApi.kt`, `data/QmaticParser.kt` og `tools/update_offices.py` til det nye API-et.
+  2. Sett bryteren til `true`. Du kan prøve den først med `./gradlew assembleDebug -Ppassradar.appointmentsOpen=true`. Da kommer varselfanen, ventetidene og innstillingene for sjekkene tilbake, med de gamle tekstene.
+  3. Skriv om det som sier at varslene er stoppet: denne fila, `PRIVACY.md`, `PUBLISHING.md`, og butikktekstene, funksjonsgrafikken og skjermbildene i `fastlane/metadata/android/`.
+- **Nye eller nedlagte kontorer eller tjenester:** `tools/update_offices.py` virker ikke nå, for skriptet leser fra det stengte API-et. Rett `offices.json` for hånd ut fra [politiets egen oversikt](https://www.politiet.no/tjenester/pass-og-id-kort/kontorer), og gi ut en ny versjon.
 - **Bibliotekversjoner:** AndroidX-bibliotekene er låst til de siste versjonene som støtter Android 5.0 (se kommentaren i `gradle/libs.versions.toml`). Nyere versjoner krever Android 6 eller 7.
 - **Gamle telefoner:** Android 7.1 og eldre stoler ikke på rotsertifikatene til politiets server og Kartverket. Appen har dem med (`res/raw`) og bruker dem bare der (`net/LegacyTls.kt`).
 - **Kildekodelenke i appen:** sett `passradar.sourceUrl` i `gradle.properties`.
 
 ## Ansvarsfraskrivelse
 
-Passradar er uavhengig og ikke tilknyttet eller godkjent av Politiet. Data kommer fra politiets offentlige timebestilling og kan være forsinket eller feil. Det er ingen garanti for at du får time. Timen bestiller du alltid selv hos politiet.
+Passradar er uavhengig og ikke tilknyttet eller godkjent av Politiet. Kontorlista kan være utdatert eller feil. Timen bestiller du alltid selv hos politiet.
 
 ## Lisens
 
@@ -129,16 +115,21 @@ Passradar er uavhengig og ikke tilknyttet eller godkjent av Politiet. Data komme
 
 ## English
 
-**Passradar** is a free, open-source Android app that notifies you when an **earlier appointment for a Norwegian passport or national ID card** becomes available at a police office.
+**Passradar** is a free, open-source Android app that helps you find a **Norwegian passport and ID card office**: a list, a map and distances, with a link to the police's booking page.
 
-- Alerts when an earlier slot appears at any of the offices you follow – any earlier slot, slots within a number of weeks, or slots before a date you choose
-- Waiting time for every office, with followed offices first and the rest sorted by distance ("Near me" by default)
-- Colour-coded map, calendar of free dates and times, and a link to the police's booking page with office and service preselected
+> **Alerts have stopped.** Passradar used to alert people about free appointments for passports and national ID cards. In December 2026 the police moved the booking to politiet.no, and you now have to log in with ID-porten (Norwegian electronic ID) to see free appointments. From version 1.3.0 the app therefore shows no free appointments and sends no alerts about them. Older versions can't find any either, even though they still say that alerts are on.
+
+- The police's passport and ID offices across Norway, with addresses and search
+- The offices nearest you first ("Near me" by default), and your favourites at the top
+- Map of the offices, with map data from Kartverket
+- Choose what you need an appointment for and see only the offices that offer it
+- A link to the police's booking page, where you log in and pick the service, office and time yourself
 - Light and dark theme, Material 3 with a "liquid glass" look
 - Norwegian and English: follows the phone's language, or pick one in Settings
-- Helps you turn off battery optimisation, Battery Saver and vendor app killers so alerts arrive on time
-- Android 5.0+, no server, no tracking. Your phone checks the police's public booking API itself, at most every 15 minutes and only for offices you follow. See the [privacy policy](PRIVACY.md).
+- Android 5.0+, no server, no tracking. The only thing the app downloads is the map. See the [privacy policy](PRIVACY.md).
 
-**Help test it on Google Play:** join [the testers group](https://groups.google.com/g/passradar-testere), opt in at [play.google.com/apps/testing/io.github.passradar](https://play.google.com/apps/testing/io.github.passradar), then install it from [Google Play](https://play.google.com/store/apps/details?id=io.github.passradar) and keep it for at least 14 days. The police's booking service only answers from Norwegian networks.
+The office list is part of the app and can become outdated, so check [the police's own list](https://www.politiet.no/tjenester/pass-og-id-kort/kontorer) before you travel.
+
+**Get it on [Google Play](https://play.google.com/store/apps/details?id=io.github.passradar)**, or download the APK from [Releases](../../releases).
 
 Build with `./gradlew assembleDebug`; see [PUBLISHING.md](PUBLISHING.md) (Norwegian) for releases. Licensed under GPL-3.0-or-later. Not affiliated with the Norwegian Police.

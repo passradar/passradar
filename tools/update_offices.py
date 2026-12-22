@@ -10,6 +10,9 @@ services.json lets every service be picked before the live list has been fetched
   * Coordinates: Kartverket's open address API (ws.geonorge.no), falling back
     to the postcode and then the place name when an address isn't found.
 
+Doesn't work at the moment: the police closed that booking API in December 2026 (it
+answers 308). See "Vedlikehold" in README.md.
+
 Usage:  python tools/update_offices.py [--fresh]
 """
 import json

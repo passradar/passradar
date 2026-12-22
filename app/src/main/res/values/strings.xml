@@ -194,7 +194,7 @@
     <string name="detail_wait_label">Ventetid</string>
     <string name="detail_first_free_line">Første ledige: %1$s</string>
     <string name="book_button">Bestill time hos politiet</string>
-    <string name="book_hint">Bestillingen skjer på politiets nettside. Kontoret og tjenesten er valgt for deg – velg antall personer og tidspunkt der.</string>
+    <string name="book_hint">Bestillingen skjer på politiets nettside. Logg inn med ID-porten og velg tjeneste, kontor og tidspunkt der.</string>
     <string name="detail_free_dates">Ledige timer</string>
     <plurals name="dates_count">
         <item quantity="one">%d dag med ledige timer</item>
@@ -262,4 +262,21 @@
     </plurals>
     <string name="notif_summary_line">%1$s: %2$s</string>
     <string name="notif_action_book">Bestill</string>
+
+    <!-- Used while the police keep free appointments behind a login (passradar.appointmentsOpen=false) -->
+    <string name="stopped_title">Varslene er stoppet</string>
+    <string name="stopped_body">Politiet krever nå innlogging med ID-porten for å vise ledige timer. Appen kan derfor ikke lenger se etter timer eller varsle deg. Logg inn hos politiet for å se ledige timer og bestille.</string>
+    <string name="channel_notices_name">Beskjeder om appen</string>
+    <string name="channel_notices_description">Beskjed om at varslene om ledige timer er stoppet</string>
+    <string name="offices_title">Pass- og ID-kontorer</string>
+    <string name="section_all">Alle kontorer</string>
+    <string name="favourites_title">Favoritter</string>
+    <string name="favourites_filter">Favoritter (%1$d)</string>
+    <string name="favourites_none">Du har ingen favoritter ennå. Trykk på stjerna ved et kontor.</string>
+    <string name="favourite_add">Legg til i favoritter</string>
+    <string name="favourite_remove">Fjern fra favoritter</string>
+    <string name="map_show_office">Vis kontoret</string>
+    <string name="detail_closed">Politiet viser ledige timer bare etter innlogging med ID-porten, så appen kan ikke vise dem her.</string>
+    <string name="settings_service_hint">Oversikten og kartet viser kontorene som tilbyr dette.</string>
+    <string name="about_text_closed">%1$s er gratis og har åpen kildekode (GPL-3.0). Appen er uavhengig og ikke tilknyttet Politiet. Kontorlista ligger i appen og kan bli utdatert, så sjekk hos politiet før du reiser. Appen har ingen server og ingen reklame, og samler ikke inn noe om deg.</string>
 </resources>

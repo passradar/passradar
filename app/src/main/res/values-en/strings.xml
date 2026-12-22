@@ -192,7 +192,7 @@
     <string name="detail_wait_label">Waiting time</string>
     <string name="detail_first_free_line">First free: %1$s</string>
     <string name="book_button">Book with the police</string>
-    <string name="book_hint">Booking happens on the police\'s website. The office and service are chosen for you – pick the number of people and a time there.</string>
+    <string name="book_hint">Booking happens on the police\'s website. Log in with ID-porten and choose the service, office and time there.</string>
     <string name="detail_free_dates">Free appointments</string>
     <plurals name="dates_count">
         <item quantity="one">%d day with free appointments</item>
@@ -258,4 +258,21 @@
     </plurals>
     <string name="notif_summary_line">%1$s: %2$s</string>
     <string name="notif_action_book">Book</string>
+
+    <!-- Used while the police keep free appointments behind a login (passradar.appointmentsOpen=false) -->
+    <string name="stopped_title">Alerts have stopped</string>
+    <string name="stopped_body">The police now require a login with ID-porten to show free appointments. The app can therefore no longer look for appointments or alert you. Log in on the police\'s website to see free appointments and book.</string>
+    <string name="channel_notices_name">Notices about the app</string>
+    <string name="channel_notices_description">Tells you that alerts about free appointments have stopped</string>
+    <string name="offices_title">Passport and ID offices</string>
+    <string name="section_all">All offices</string>
+    <string name="favourites_title">Favourites</string>
+    <string name="favourites_filter">Favourites (%1$d)</string>
+    <string name="favourites_none">You have no favourites yet. Tap the star next to an office.</string>
+    <string name="favourite_add">Add to favourites</string>
+    <string name="favourite_remove">Remove from favourites</string>
+    <string name="map_show_office">Show office</string>
+    <string name="detail_closed">The police only show free appointments after a login with ID-porten, so the app can\'t show them here.</string>
+    <string name="settings_service_hint">The overview and the map show the offices that offer this.</string>
+    <string name="about_text_closed">%1$s is free and open source (GPL-3.0). The app is independent and not affiliated with the Norwegian Police. The office list is part of the app and can become outdated, so check with the police before you travel. The app has no server and no ads, and collects nothing about you.</string>
 </resources>

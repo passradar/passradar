@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import io.github.passradar.BuildConfig
 import io.github.passradar.PassradarApp
 import io.github.passradar.data.AlertMode
 import io.github.passradar.data.AppSettings
@@ -43,7 +44,14 @@ import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.roundToInt
 
-enum class Tab { Overview, Map, Watches, Settings }
+enum class Tab {
+    Overview, Map, Watches, Settings;
+
+    companion object {
+        /** The tabs in the navigation bar. There is nothing to set up under Watches without alerts. */
+        val shown: List<Tab> = entries.filter { it != Watches || BuildConfig.APPOINTMENTS_OPEN }
+    }
+}
 
 data class RefreshProgress(val done: Int, val total: Int)
 
@@ -141,6 +149,8 @@ class AppViewModel(private val repo: Repository) : ViewModel() {
 
     init {
         viewModelScope.launch {
+            // The overview has a card saying that the alerts have stopped.
+            if (!BuildConfig.APPOINTMENTS_OPEN) return@launch repo.stopChecks(seenInApp = true)
             try {
                 repo.refreshServices()
             } catch (e: IOException) {
@@ -152,11 +162,12 @@ class AppViewModel(private val repo: Repository) : ViewModel() {
     }
 
     fun selectTab(tab: Tab) {
-        _tab.value = tab
+        _tab.value = if (tab in Tab.shown) tab else Tab.Overview
     }
 
     /** Fetches the first free date at every office (followed ones first). */
     fun refreshAll(onlyIfStale: Boolean = false) {
+        if (!BuildConfig.APPOINTMENTS_OPEN) return
         if (refreshJob?.isActive == true) return
         refreshJob = viewModelScope.launch {
             val query = repo.currentQuery()
@@ -201,6 +212,7 @@ class AppViewModel(private val repo: Repository) : ViewModel() {
     }
 
     fun loadDetail(id: String) {
+        if (!BuildConfig.APPOINTMENTS_OPEN) return
         detailJob?.cancel()
         timesJob?.cancel()
         _detail.value = DetailState(id)
@@ -234,6 +246,8 @@ class AppViewModel(private val repo: Repository) : ViewModel() {
     }
 
     fun findOffice(id: String): Office? = offices.value.firstOrNull { it.id == id } ?: repo.findOffice(id)
+        // Followed while it was on the police's own list, but not on the one in the app.
+        ?: watches.value.firstOrNull { it.officeId == id }?.let { Office(it.officeId, it.officeName) }
 
     fun toggleWatch(office: Office) {
         val watched = watches.value.any { it.officeId == office.id }
@@ -299,7 +313,7 @@ class AppViewModel(private val repo: Repository) : ViewModel() {
     }
 
     fun checkNow() {
-        if (_checking.value) return
+        if (!BuildConfig.APPOINTMENTS_OPEN || _checking.value) return
         _checking.value = true
         viewModelScope.launch {
             val result = try {

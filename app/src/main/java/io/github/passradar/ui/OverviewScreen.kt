@@ -19,8 +19,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -29,8 +29,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,9 +53,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import io.github.passradar.BuildConfig
 import io.github.passradar.R
 import io.github.passradar.data.Availability
 import io.github.passradar.data.Office
+import io.github.passradar.data.PolitietApi
 import io.github.passradar.data.ServiceType
 import io.github.passradar.domain.Dates
 import io.github.passradar.domain.WaitLevel
@@ -114,7 +116,9 @@ fun Office.distanceFrom(position: Position): Double? {
 
 /**
  * Every office: the ones you follow first, then the nearest (or all of them grouped
- * by how long the wait is when your position isn't known).
+ * by how long the wait is when your position isn't known). While free appointments are
+ * closed, the ones you follow are your favourites, and the rest are alphabetical without
+ * a position.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -123,6 +127,7 @@ fun OverviewScreen(vm: AppViewModel, bottomSpace: Dp) {
     val offices by vm.offices.collectAsStateWithLifecycle()
     val availability by vm.availability.collectAsStateWithLifecycle()
     val watches by vm.watches.collectAsStateWithLifecycle()
+    val query by vm.query.collectAsStateWithLifecycle()
     val refresh by vm.refresh.collectAsStateWithLifecycle()
     val lastRefresh by vm.lastFullRefresh.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
@@ -165,7 +170,12 @@ fun OverviewScreen(vm: AppViewModel, bottomSpace: Dp) {
     val watched = remember(watches) { watches.mapTo(HashSet()) { it.officeId } }
     // Keep the order while a refresh fills in dates, so rows don't jump around under your finger.
     val sortBasis = if (refresh == null) availability else null
-    val matching = remember(offices, search) { offices.filter { matchesSearch(it, search) } }
+    // Without the Watches tab, this is the only place to find a favourite that doesn't offer the chosen service.
+    val listed = remember(offices, watches) {
+        if (BuildConfig.APPOINTMENTS_OPEN) offices
+        else offices + watches.filter { watch -> offices.none { it.id == watch.officeId } }.mapNotNull { vm.findOffice(it.officeId) }
+    }
+    val matching = remember(listed, search) { listed.filter { matchesSearch(it, search) } }
     val byWait = compareBy<Office> { availability[it.id]?.earliest ?: "9999" }
     val byDistance = compareBy<Office> { o -> position?.let { o.distanceFrom(it) } ?: Double.MAX_VALUE }
     val followed = remember(matching, watched, sortBasis, position, nearMe) {
@@ -187,6 +197,7 @@ fun OverviewScreen(vm: AppViewModel, bottomSpace: Dp) {
         office = office,
         availability = availability[office.id],
         today = today,
+        offered = office.offers(query.service.id),
         followed = office.id in watched,
         distance = position?.let { office.distanceFrom(it) },
         onOpen = { vm.openOffice(office.id) },
@@ -201,18 +212,9 @@ fun OverviewScreen(vm: AppViewModel, bottomSpace: Dp) {
         val pullState = rememberPullToRefreshState()
         // The progress bar under the title shows a running refresh; the pull spinner only
         // acknowledges the gesture, so it doesn't sit on top of the title for half a minute.
-        PullToRefreshBox(
-            isRefreshing = false,
-            onRefresh = { vm.refreshAll() },
-            state = pullState,
-            modifier = Modifier.fillMaxSize().layerBackdrop(backdrop).background(screenBrush()),
-            indicator = {
-                PullToRefreshDefaults.Indicator(
-                    state = pullState,
-                    isRefreshing = false,
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = headerHeight),
-                )
-            },
+        Box(
+            Modifier.fillMaxSize().layerBackdrop(backdrop).background(screenBrush())
+                .pullToRefresh(isRefreshing = false, state = pullState, enabled = BuildConfig.APPOINTMENTS_OPEN) { vm.refreshAll() },
         ) {
             LazyColumn(
                 state = listState,
@@ -222,7 +224,11 @@ fun OverviewScreen(vm: AppViewModel, bottomSpace: Dp) {
             ) {
                 item(key = "title") {
                     Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                        val title = if (settings.serviceId == ServiceType.Passport.id) R.string.overview_title else R.string.overview_title_other
+                        val title = when {
+                            !BuildConfig.APPOINTMENTS_OPEN -> R.string.offices_title
+                            settings.serviceId == ServiceType.Passport.id -> R.string.overview_title
+                            else -> R.string.overview_title_other
+                        }
                         Text(stringResource(title), style = MaterialTheme.typography.headlineLarge)
                         val progress = refresh
                         val subtitle = when {
@@ -240,12 +246,25 @@ fun OverviewScreen(vm: AppViewModel, bottomSpace: Dp) {
                     }
                 }
                 if (search.isBlank() && !onlyFollowed) {
-                    item(key = "stats") { StatsRow(numbers, vm) }
+                    item(key = "stats") {
+                        if (BuildConfig.APPOINTMENTS_OPEN) StatsRow(numbers, vm)
+                        else NoticeCard(
+                            title = stringResource(R.string.stopped_title),
+                            body = stringResource(R.string.stopped_body),
+                            action = stringResource(R.string.open_booking_site),
+                            onAction = { context.openUrl(PolitietApi.bookingUrl(locale)) },
+                        )
+                    }
                 }
                 if (followed.isEmpty() && others.isEmpty()) {
                     item(key = "empty") {
+                        val text = when {
+                            !onlyFollowed || search.isNotBlank() -> R.string.no_offices
+                            BuildConfig.APPOINTMENTS_OPEN -> R.string.no_followed
+                            else -> R.string.favourites_none
+                        }
                         Text(
-                            stringResource(if (onlyFollowed && search.isBlank()) R.string.no_followed else R.string.no_offices),
+                            stringResource(text),
                             style = MaterialTheme.typography.bodyLarge,
                             modifier = Modifier.padding(20.dp),
                         )
@@ -253,14 +272,20 @@ fun OverviewScreen(vm: AppViewModel, bottomSpace: Dp) {
                 }
                 if (followed.isNotEmpty()) {
                     item(key = "header-followed") {
-                        SectionHeader(stringResource(R.string.section_followed), followed.size, Modifier.animateItem(), icon = Icons.Filled.Notifications)
+                        val label = if (BuildConfig.APPOINTMENTS_OPEN) R.string.section_followed else R.string.favourites_title
+                        SectionHeader(stringResource(label), followed.size, Modifier.animateItem(), icon = followedIcon())
                     }
                     items(followed, key = { it.id }) { office -> row(office, Modifier.animateItem()) }
                 }
-                if (nearMe) {
+                if (nearMe || !BuildConfig.APPOINTMENTS_OPEN) {
                     if (others.isNotEmpty()) {
-                        item(key = "header-near") {
-                            SectionHeader(stringResource(R.string.section_nearest), others.size, Modifier.animateItem(), icon = Icons.Filled.LocationOn)
+                        item(key = "header-others") {
+                            SectionHeader(
+                                stringResource(if (nearMe) R.string.section_nearest else R.string.section_all),
+                                others.size,
+                                Modifier.animateItem(),
+                                icon = if (nearMe) Icons.Filled.LocationOn else Icons.AutoMirrored.Filled.List,
+                            )
                         }
                     }
                     items(others, key = { it.id }) { office -> row(office, Modifier.animateItem()) }
@@ -271,6 +296,11 @@ fun OverviewScreen(vm: AppViewModel, bottomSpace: Dp) {
                     }
                 }
             }
+            PullToRefreshDefaults.Indicator(
+                state = pullState,
+                isRefreshing = false,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = headerHeight),
+            )
         }
 
         GlassTopPanel(backdrop, Modifier.onSizeChanged { headerHeight = with(density) { it.height.toDp() } }) {
@@ -281,8 +311,10 @@ fun OverviewScreen(vm: AppViewModel, bottomSpace: Dp) {
                 clearDescription = stringResource(R.string.clear_search),
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp + side, end = 16.dp + side, top = 8.dp),
                 trailing = {
-                    IconButton(onClick = { vm.refreshAll() }, enabled = refresh == null) {
-                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.refresh))
+                    if (BuildConfig.APPOINTMENTS_OPEN) {
+                        IconButton(onClick = { vm.refreshAll() }, enabled = refresh == null) {
+                            Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.refresh))
+                        }
                     }
                 },
             )
@@ -292,10 +324,11 @@ fun OverviewScreen(vm: AppViewModel, bottomSpace: Dp) {
             ) {
                 PillChip(stringResource(R.string.filter_all), selected = !onlyFollowed, onClick = { onlyFollowed = false })
                 PillChip(
-                    stringResource(R.string.filter_followed, numbers.followedCount),
+                    if (BuildConfig.APPOINTMENTS_OPEN) stringResource(R.string.filter_followed, numbers.followedCount)
+                    else stringResource(R.string.favourites_filter, watches.size),
                     selected = onlyFollowed,
                     onClick = { onlyFollowed = true },
-                    icon = Icons.Filled.Notifications,
+                    icon = followedIcon(),
                 )
                 PillChip(
                     stringResource(R.string.filter_near),
@@ -406,6 +439,8 @@ fun OfficeRow(
     office: Office,
     availability: Availability?,
     today: LocalDate,
+    /** False when the office doesn't offer the service chosen in the settings. */
+    offered: Boolean,
     followed: Boolean,
     distance: Double?,
     onOpen: () -> Unit,
@@ -419,11 +454,19 @@ fun OfficeRow(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
         Row(Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            WaitBadge(availability, today)
-            Spacer(Modifier.width(14.dp))
+            if (BuildConfig.APPOINTMENTS_OPEN) {
+                WaitBadge(availability, today)
+                Spacer(Modifier.width(14.dp))
+            } else {
+                Spacer(Modifier.width(8.dp))
+            }
             Column(Modifier.weight(1f)) {
                 Text(office.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val details = listOfNotNull(earliestLine(availability), distance?.let { distanceLabel(it) }).joinToString(" · ")
+                val details = when {
+                    BuildConfig.APPOINTMENTS_OPEN -> listOfNotNull(earliestLine(availability), distance?.let { distanceLabel(it) }).joinToString(" · ")
+                    offered -> whereLine(office, distance)
+                    else -> stringResource(R.string.watch_not_offered)
+                }
                 Text(details, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             FollowButton(followed, onToggle)

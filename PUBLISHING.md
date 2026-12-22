@@ -78,11 +78,13 @@ Fila havner i `app/build/outputs/bundle/release/app-release.aab`.
 
 `-Pplay` fjerner tillatelsen til å be direkte om unntak fra batterioptimalisering (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`). Google Play tillater den bare for noen få typer apper, og den kan gi avslag. Uten den åpner appen i stedet Androids egen innstillingsside, med et hint om hva brukeren skal velge. GitHub-/F-Droid-bygg (uten `-Pplay`) beholder den direkte dialogen.
 
+Mens varslene er stoppet (`passradar.appointmentsOpen=false` i `gradle.properties`), sjekker ikke appen noe i bakgrunnen, og da er tillatelsen fjernet fra alle release-bygg.
+
 ## 6. Opprett appen i Play Console
 
 **Opprett app:** navn, standardspråk *norsk (no-NO)*, «App», «Gratis». Google Play bruker koden `no-NO` for norsk; mappene i `fastlane/` heter `nb-NO` fordi F-Droid bruker den koden.
 
-**Butikkoppføring** – alt ligger klart i `fastlane/metadata/android/`:
+**Butikkoppføring** – alt ligger klart i `fastlane/metadata/android/`. Teksten, grafikken og skjermbildene må stemme med det appen gjør, ellers kan Google avvise den som villedende («Misleading Claims»). Mens varslene er stoppet, skal ingenting der love varsler eller ledige timer.
 
 | Felt | Fil |
 | --- | --- |
@@ -99,12 +101,11 @@ Legg også til engelsk (en-US) som oversettelse med filene i `en-US/`. Kategori:
 
 - **Personvernerklæring:** lenken fra steg 2.
 - **Annonser:** Nei.
-- **Apptilgang:** Ingen innlogging, men politiets timebestilling svarer bare på forbindelser fra norske nettverk. Velg at noe av funksjonaliteten er begrenset, og forklar det for Googles kontrollører, som ofte sitter i utlandet (lim inn teksten under i feltet for annen informasjon):
-  > Passradar needs no login. It shows free passport appointments from the Norwegian Police's public booking service (pass-og-id.politiet.no). That service only accepts connections from Norwegian networks, so outside Norway the app shows the list of offices and the map, but no appointment times. To test all features, please use a Norwegian IP address, for example a VPN server in Norway.
+- **Apptilgang:** Velg at all funksjonalitet er tilgjengelig uten spesiell tilgang. Appen har ingen innlogging, og kontorlista, søket og kartet virker også utenfor Norge. Den gamle merknaden om norske nettverk og ledige timer gjaldt til og med versjon 1.2.1 og skal fjernes.
 - **Innholdsvurdering:** fyll ut spørreskjemaet; ingenting av vold, sex, rus eller pengespill → laveste aldersgrense.
 - **Målgruppe:** 18+ (appen er ikke laget for barn).
-- **Datasikkerhet:** *Ingen data samles inn eller deles.* Begrunnelse: posisjonen behandles bare på telefonen, og forespørslene til politiet inneholder ingen opplysninger om brukeren. Ingen analyse, reklame eller krasjrapportering.
-- **Offentlige apper:** Appen er ikke laget av eller for en myndighet. Google krever da en tydelig ansvarsfraskrivelse og en *fungerende* lenke til den offisielle kilden i beskrivelsen. Beskrivelsene i `fastlane/` begynner med ansvarsfraskrivelsen og lenker til politiets side om timebestilling på `www.politiet.no`. Ikke lenk til `pass-og-id.politiet.no`: den kan ikke åpnes fra utlandet, og Google avviste appen for en «ødelagt kildelenke» da den lenken ble brukt.
+- **Datasikkerhet:** *Ingen data samles inn eller deles.* Begrunnelse: posisjonen behandles bare på telefonen, og det eneste appen henter fra nettet, er kartet fra Kartverket. Ingen analyse, reklame eller krasjrapportering.
+- **Offentlige apper:** Appen er ikke laget av eller for en myndighet. Google krever da en tydelig ansvarsfraskrivelse og en *fungerende* lenke til den offisielle kilden i beskrivelsen. Beskrivelsene i `fastlane/` begynner med ansvarsfraskrivelsen og lenker til politiets oversikt over passkontorer på `www.politiet.no`. Ikke lenk til `pass-og-id.politiet.no`: den er stengt, og Google avviste appen for en «ødelagt kildelenke» da den lenken ble brukt.
 - Nyheter, helse, finans, forgrunnstjenester, bakgrunnsposisjon: ikke relevant / nei.
 
 ## 7. Lukket test (12 testere i 14 dager)
@@ -112,7 +113,7 @@ Legg også til engelsk (en-US) som oversettelse med filene i `en-US/`. Kategori:
 1. **Testing → Lukket testing:** opprett et spor, legg til testerne (en e-postliste eller en Google-gruppe).
 2. Last opp `app-release.aab`, skriv versjonsnotater (fra `fastlane/metadata/android/*/changelogs/`), og send til gjennomgang. Notatene skrives med språkmerker, `<no-NO>…</no-NO>` og `<en-US>…</en-US>`. Får du beskjed om at appen trenger minst API 24 for «Automatic protection», slår du den av under *Test and release → App integrity*. Den er valgfri, og appen støtter Android 5.0.
 3. Del opt-in-lenken. Hver tester må godta invitasjonen med Google-kontoen sin og installere appen fra Play.
-4. Hold minst 12 testere påmeldt i 14 sammenhengende dager. Venner og familie med Android-telefon fungerer fint; be dem gjerne følge et par kontorer og si fra om feil.
+4. Hold minst 12 testere påmeldt i 14 sammenhengende dager. Venner og familie med Android-telefon fungerer fint; be dem gjerne prøve lista, søket og kartet og si fra om feil.
 5. **Oversikt → Søk om produksjonstilgang**, og svar på spørsmålene om testen.
 
 ## 8. Produksjon
@@ -124,6 +125,7 @@ Når tilgangen er godkjent: **Produksjon → Opprett utgivelse**, velg samme app
 1. Øk `versionCode` (heltall, alltid høyere) og `versionName` i `app/build.gradle.kts`.
 2. Skriv endringslogg i `fastlane/metadata/android/nb-NO/changelogs/<versionCode>.txt` (og `en-US`).
 3. `./gradlew bundleRelease -Pplay` og last opp.
+4. Endrer oppdateringen hva appen gjør, må du også oppdatere butikkoppføringen (tekst, grafikk og skjermbilder) og «Appinnhold» i Play Console. Det som ligger i `fastlane/`, blir ikke lastet opp av seg selv.
 
 Google krever at appen sikter mot en nyere Android-versjon omtrent hvert år: fra 31. august 2026 må nye apper og oppdateringer ha `targetSdk` 36 (det har appen nå). Neste krav ventes å bli 37 i august 2027. Bump `compileSdk`/`targetSdk`, test, og gi ut en oppdatering i god tid. ([Googles krav](https://developer.android.com/google/play/requirements/target-sdk))
 

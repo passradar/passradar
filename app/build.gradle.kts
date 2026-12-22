@@ -20,6 +20,9 @@ fun signingValue(property: String, env: String): String? =
 
 val sourceUrl = providers.gradleProperty("passradar.sourceUrl").getOrElse("")
 
+// Off while the police keep free appointments behind a login. Explained in gradle.properties.
+val appointmentsOpen = providers.gradleProperty("passradar.appointmentsOpen").orNull == "true"
+
 android {
     namespace = "io.github.passradar"
     compileSdk = 36
@@ -28,10 +31,11 @@ android {
         applicationId = "io.github.passradar"
         minSdk = 21
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.2.1"
+        versionCode = 5
+        versionName = "1.3.0"
 
         buildConfigField("String", "SOURCE_URL", "\"$sourceUrl\"")
+        buildConfigField("boolean", "APPOINTMENTS_OPEN", "$appointmentsOpen")
     }
 
     signingConfigs {
@@ -75,8 +79,9 @@ android {
     }
 
     // Google Play builds (./gradlew bundleRelease -Pplay) leave out the direct request to
-    // skip battery optimisation, which Play restricts. See PUBLISHING.md.
-    if (providers.gradleProperty("play").isPresent) {
+    // skip battery optimisation, which Play restricts. See PUBLISHING.md. Without background
+    // checks no build needs it.
+    if (providers.gradleProperty("play").isPresent || !appointmentsOpen) {
         sourceSets.getByName("release").manifest.srcFile("src/play/AndroidManifest.xml")
     }
 

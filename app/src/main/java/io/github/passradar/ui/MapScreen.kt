@@ -8,6 +8,8 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,6 +54,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import io.github.passradar.BuildConfig
 import io.github.passradar.R
 import io.github.passradar.ui.theme.LocalDarkTheme
 import io.github.passradar.data.Availability
@@ -109,8 +112,11 @@ private val DarkTiles = ColorMatrixColorFilter(
 /** Land colour of the grey map, used for tiles that are still loading. */
 private const val TILE_LAND = 0xFFD4D4D4.toInt()
 
-/** From this zoom level the markers show the waiting time instead of a plain dot. */
+/** From this zoom level the markers show the waiting time instead of a plain dot, or are at least easier to hit. */
 private const val LABEL_ZOOM = 7.0
+
+/** Office markers without a waiting time: blue-grey, which none of the waiting times use. */
+private const val PLAIN_MARKER = 0xFF456179.toInt()
 
 private object MapSetup {
     @Volatile
@@ -179,7 +185,7 @@ fun MapScreen(vm: AppViewModel, bottomSpace: Dp) {
                 controller.setZoom(camera.zoom)
                 controller.setCenter(GeoPoint(camera.lat, camera.lon))
             } else if (start != null) {
-                // Near me: open on the area around the user, where the waiting times show.
+                // Near me: open on the area around the user, close enough for the big markers.
                 controller.setZoom(LABEL_ZOOM + 1)
                 controller.setCenter(GeoPoint(start.lat, start.lon))
             } else {
@@ -224,16 +230,18 @@ fun MapScreen(vm: AppViewModel, bottomSpace: Dp) {
             )
         }
 
-        Row(
-            Modifier
-                .align(Alignment.TopCenter)
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .glass(backdrop, PillShape, lensHeight = 10.dp)
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-        ) {
-            WaitLegend()
+        if (BuildConfig.APPOINTMENTS_OPEN) {
+            Row(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .glass(backdrop, PillShape, lensHeight = 10.dp)
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            ) {
+                WaitLegend()
+            }
         }
 
         // Kartverket's open data licence (CC BY 4.0) asks for this credit.
@@ -256,11 +264,16 @@ fun MapScreen(vm: AppViewModel, bottomSpace: Dp) {
                     .fillMaxWidth(),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    WaitBadge(availability[selected.id], today)
-                    Spacer(Modifier.width(14.dp))
+                    if (BuildConfig.APPOINTMENTS_OPEN) {
+                        WaitBadge(availability[selected.id], today)
+                        Spacer(Modifier.width(14.dp))
+                    }
                     Column(Modifier.weight(1f)) {
                         Text(selected.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Hint(earliestLine(availability[selected.id]))
+                        Hint(
+                            if (BuildConfig.APPOINTMENTS_OPEN) earliestLine(availability[selected.id])
+                            else whereLine(selected, home?.let { selected.distanceFrom(it) }),
+                        )
                     }
                     FollowButton(isWatched, onToggle = {
                         if (!isWatched) requestNotifications()
@@ -269,7 +282,7 @@ fun MapScreen(vm: AppViewModel, bottomSpace: Dp) {
                 }
                 Spacer(Modifier.height(12.dp))
                 Button(onClick = { vm.openOffice(selected.id) }, modifier = Modifier.fillMaxWidth().height(48.dp), shape = PillShape) {
-                    Text(stringResource(R.string.map_open_office))
+                    Text(stringResource(if (BuildConfig.APPOINTMENTS_OPEN) R.string.map_open_office else R.string.map_show_office))
                 }
             }
         }
@@ -296,7 +309,10 @@ private fun WaitLegend() {
     }
 }
 
-/** Office markers: coloured dots far out, waiting-time labels when zoomed in. */
+/**
+ * Office markers: coloured dots far out, waiting-time labels when zoomed in. While free
+ * appointments are closed all dots have the same colour, and favourites have a star.
+ */
 private class MarkerLayer(
     private val context: Context,
     private val brand: Int,
@@ -348,11 +364,13 @@ private class MarkerLayer(
         }
         for ((office, level) in ranked) {
             val isWatched = office.id in watched
-            val text = if (withLabels) badgeText(availability[office.id]) else null
+            val text = if (withLabels && BuildConfig.APPOINTMENTS_OPEN) badgeText(availability[office.id]) else null
             map.overlays.add(Marker(map).apply {
                 position = GeoPoint(office.lat!!, office.lon!!)
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                icon = icons.getOrPut("$level|$isWatched|$text") { markerIcon(level, isWatched, text) }
+                icon = icons.getOrPut("$level|$isWatched|$text|$withLabels") {
+                    if (BuildConfig.APPOINTMENTS_OPEN) markerIcon(level, isWatched, text) else plainIcon(isWatched, big = withLabels)
+                }
                 title = office.name
                 setInfoWindow(null)
                 setOnMarkerClickListener { _, _ ->
@@ -386,6 +404,20 @@ private class MarkerLayer(
             setStroke((3 * density).toInt(), android.graphics.Color.WHITE)
             setSize(size, size)
         }
+    }
+
+    /** An office without a waiting time: a dot, or a bigger one with a star for a favourite. */
+    private fun plainIcon(favourite: Boolean, big: Boolean): Drawable {
+        val density = context.resources.displayMetrics.density
+        val size = ((if (favourite) 24 else 16) + (if (big) 6 else 0)) * density
+        val dot = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(if (favourite) brand else PLAIN_MARKER)
+            setStroke((2 * density).toInt(), android.graphics.Color.WHITE)
+            setSize(size.toInt(), size.toInt())
+        }
+        val star = if (favourite) ContextCompat.getDrawable(context, R.drawable.ic_star) else null
+        return if (star == null) dot else LayerDrawable(arrayOf(dot, InsetDrawable(star, (size * 0.2f).toInt())))
     }
 
     private fun markerIcon(level: WaitLevel, watched: Boolean, text: String?): Drawable {

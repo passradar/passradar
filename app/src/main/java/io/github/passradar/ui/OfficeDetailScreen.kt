@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import io.github.passradar.BuildConfig
 import io.github.passradar.R
 import io.github.passradar.data.Availability
 import io.github.passradar.data.Office
@@ -81,7 +82,10 @@ import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
 
-/** One office: how long the wait is, free dates and times, booking and following. */
+/**
+ * One office: how long the wait is, free dates and times, booking and following. While free
+ * appointments are closed: where the office is, and why there are no appointments to see.
+ */
 @Composable
 fun OfficeDetailScreen(vm: AppViewModel, officeId: String, snackbar: SnackbarHostState, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -99,7 +103,7 @@ fun OfficeDetailScreen(vm: AppViewModel, officeId: String, snackbar: SnackbarHos
     val listState = rememberLazyListState()
     // The name moves into the top bar once the big one has scrolled away.
     val scrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 300 } }
-    val bookingUrl = PolitietApi.bookingUrl(officeId, query.service.id)
+    val bookingUrl = PolitietApi.bookingUrl(locale)
     val state = detail?.takeIf { it.officeId == officeId }
     // Fresh dates from this page win over the overview's cached first date.
     val current = state?.takeIf { !it.loading && !it.failed }
@@ -124,14 +128,18 @@ fun OfficeDetailScreen(vm: AppViewModel, officeId: String, snackbar: SnackbarHos
             ) {
                 item { Hero(office, current, query, today, locale) { office?.let(context::openInMaps) } }
                 item {
-                    FreeDates(
-                        state = state,
-                        today = today,
-                        locale = locale,
-                        onSelect = vm::selectDate,
-                        onRetry = { vm.loadDetail(officeId) },
-                        onTimeClick = { context.openUrl(bookingUrl) },
-                    )
+                    if (BuildConfig.APPOINTMENTS_OPEN) {
+                        FreeDates(
+                            state = state,
+                            today = today,
+                            locale = locale,
+                            onSelect = vm::selectDate,
+                            onRetry = { vm.loadDetail(officeId) },
+                            onTimeClick = { context.openUrl(bookingUrl) },
+                        )
+                    } else {
+                        NoFreeDates()
+                    }
                 }
                 item { Hint(stringResource(R.string.book_hint), Modifier.padding(horizontal = 4.dp)) }
             }
@@ -149,8 +157,13 @@ fun OfficeDetailScreen(vm: AppViewModel, officeId: String, snackbar: SnackbarHos
                         textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton(onClick = { vm.loadDetail(officeId) }) {
-                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.refresh))
+                    if (BuildConfig.APPOINTMENTS_OPEN) {
+                        IconButton(onClick = { vm.loadDetail(officeId) }) {
+                            Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.refresh))
+                        }
+                    } else {
+                        // As wide as the back button, so the name stays centred.
+                        Spacer(Modifier.width(48.dp))
                     }
                 }
             }
@@ -190,26 +203,10 @@ fun OfficeDetailScreen(vm: AppViewModel, officeId: String, snackbar: SnackbarHos
 @Composable
 private fun Hero(office: Office?, availability: Availability?, query: Query, today: LocalDate, locale: Locale, onShowInMaps: () -> Unit) {
     Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            WaitBadge(availability, today, size = 88.dp)
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.detail_wait_label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                val earliest = availability?.earliestDate
-                Text(
-                    when {
-                        availability == null -> "…"
-                        earliest == null -> stringResource(R.string.earliest_none)
-                        else -> waitText(WaitTime.days(today, earliest)).replaceFirstChar { it.titlecase(locale) }
-                    },
-                    style = MaterialTheme.typography.headlineMedium,
-                )
-                if (earliest != null) {
-                    Text(stringResource(R.string.detail_first_free_line, Format.dayDate(earliest, locale)), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
+        if (BuildConfig.APPOINTMENTS_OPEN) {
+            WaitingTime(availability, today, locale)
+            Spacer(Modifier.height(20.dp))
         }
-        Spacer(Modifier.height(20.dp))
         Text(office?.name.orEmpty(), style = MaterialTheme.typography.headlineSmall)
         if (office != null && office.addressLine.isNotBlank()) {
             Row(
@@ -222,7 +219,48 @@ private fun Hero(office: Office?, availability: Availability?, query: Query, tod
             }
         }
         Spacer(Modifier.height(4.dp))
-        Hint("${query.service.name(locale)} · ${pluralStringResource(R.plurals.persons, query.persons, query.persons)}")
+        Hint(
+            when {
+                BuildConfig.APPOINTMENTS_OPEN -> "${query.service.name(locale)} · ${pluralStringResource(R.plurals.persons, query.persons, query.persons)}"
+                office == null || office.offers(query.service.id) -> query.service.name(locale)
+                else -> stringResource(R.string.watch_not_offered)
+            },
+        )
+    }
+}
+
+@Composable
+private fun WaitingTime(availability: Availability?, today: LocalDate, locale: Locale) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        WaitBadge(availability, today, size = 88.dp)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.detail_wait_label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val earliest = availability?.earliestDate
+            Text(
+                when {
+                    availability == null -> "…"
+                    earliest == null -> stringResource(R.string.earliest_none)
+                    else -> waitText(WaitTime.days(today, earliest)).replaceFirstChar { it.titlecase(locale) }
+                },
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            if (earliest != null) {
+                Text(stringResource(R.string.detail_first_free_line, Format.dayDate(earliest, locale)), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+/** In place of [FreeDates] while free appointments are closed. */
+@Composable
+private fun NoFreeDates() {
+    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp)) {
+            Text(stringResource(R.string.detail_free_dates), style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.detail_closed), style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 

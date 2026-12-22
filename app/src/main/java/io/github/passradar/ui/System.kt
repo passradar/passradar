@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import io.github.passradar.BuildConfig
 import io.github.passradar.R
 import io.github.passradar.data.Office
 import android.view.View
@@ -172,10 +173,13 @@ fun Context.notificationsAllowed(): Boolean {
     return permitted && NotificationManagerCompat.from(this).areNotificationsEnabled()
 }
 
-/** Returns a function that asks for the notification permission (Android 13+) if missing. */
+/**
+ * Returns a function that asks for the notification permission (Android 13+) if missing.
+ * It does nothing while there are no alerts to send.
+ */
 @Composable
 fun rememberNotificationPermission(): () -> Unit {
-    if (Build.VERSION.SDK_INT < 33) return remember { {} }
+    if (Build.VERSION.SDK_INT < 33 || !BuildConfig.APPOINTMENTS_OPEN) return remember { {} }
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     return remember(context, launcher) {

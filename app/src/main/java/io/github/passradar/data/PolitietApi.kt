@@ -1,15 +1,21 @@
 package io.github.passradar.data
 
+import io.github.passradar.BuildConfig
 import io.github.passradar.net.BadResponseException
 import io.github.passradar.net.Http
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.util.Locale
 
 /**
- * The public API behind the police's appointment booking page. These are the
- * same requests the page itself makes when you pick a service, an office and a
- * day. Every call throws IOException on network or server trouble.
+ * The open API behind the police's old appointment booking page. These are the
+ * same requests that page made when you picked a service, an office and a day.
+ * Every call throws IOException on network or server trouble.
+ *
+ * The police closed it in December 2026: it only redirects now, and the API behind
+ * the new page answers 401 without an ID-porten login. While
+ * [BuildConfig.APPOINTMENTS_OPEN] is false, no call here reaches the network.
  */
 class PolitietApi {
 
@@ -26,6 +32,7 @@ class PolitietApi {
         get("branches/$officeId/dates/$date/times;servicePublicId=$serviceId;customSlotLength=$slotLength", QmaticParser::times)
 
     private suspend fun <T> get(path: String, parse: (String) -> T): T = withContext(Dispatchers.IO) {
+        if (!BuildConfig.APPOINTMENTS_OPEN) throw BadResponseException("The police's appointment data is closed")
         val body = Http.getJson(BASE_URL + path)
         try {
             parse(body)
@@ -36,10 +43,12 @@ class PolitietApi {
 
     companion object {
         private const val BASE_URL = "https://pass-og-id.politiet.no/qmaticwebbooking/rest/schedule/"
-        const val BOOKING_URL = "https://pass-og-id.politiet.no/timebestilling/index.html"
+        const val BOOKING_URL = "https://www.politiet.no/tjenester/pass-og-id-kort/timebestilling"
 
-        /** The booking page with office and service already chosen. */
-        fun bookingUrl(officeId: String, serviceId: String): String =
-            "$BOOKING_URL#/preselect/branch/$officeId/services/$serviceId"
+        /** The booking page in the app's language. It can't be opened with an office or service chosen. */
+        fun bookingUrl(locale: Locale): String {
+            val language = if (locale.language in listOf("en", "nn")) locale.language else "nb"
+            return "$BOOKING_URL?lang=$language"
+        }
     }
 }

@@ -18,9 +18,9 @@ class PassradarApp : Application() {
         container.notifier.createChannel()
         container.appScope.launch {
             try {
-                container.repository.reschedule()
+                container.repository.onAppStart()
             } catch (e: Exception) {
-                Log.w("Passradar", "Could not schedule background checks", e)
+                Log.w("Passradar", "Could not get ready", e)
             }
         }
     }

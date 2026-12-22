@@ -34,9 +34,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -44,8 +46,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
+import io.github.passradar.BuildConfig
 import io.github.passradar.R
 import io.github.passradar.data.Availability
+import io.github.passradar.data.Office
 import io.github.passradar.data.Watch
 import io.github.passradar.domain.Dates
 import io.github.passradar.domain.WaitLevel
@@ -198,9 +202,29 @@ fun Watch.snapshotAvailability(today: LocalDate): Availability? =
     if (!baselineDone) null
     else Availability.from(knownDates.mapNotNull(::parseDateOrNull), today, lastChecked)
 
+/** "1,2 km · Storgata 1, 0155 Oslo". The distance goes first, so a long address can't push it out. */
+@Composable
+fun whereLine(office: Office, distance: Double?): String =
+    listOfNotNull(distance?.let { distanceLabel(it) }, office.addressLine.ifBlank { null }).joinToString(" · ")
+
+/** A bell while following an office means alerts from it, a star while it only makes it a favourite. */
+@Composable
+fun followedIcon(): ImageVector =
+    if (BuildConfig.APPOINTMENTS_OPEN) Icons.Filled.Notifications else ImageVector.vectorResource(R.drawable.ic_star)
+
+@Composable
+private fun notFollowedIcon(): ImageVector =
+    if (BuildConfig.APPOINTMENTS_OPEN) Icons.Outlined.Notifications else ImageVector.vectorResource(R.drawable.ic_star_outline)
+
 @Composable
 fun FollowButton(followed: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
-    val description = stringResource(if (followed) R.string.watch_remove else R.string.watch_add)
+    val description = stringResource(
+        if (BuildConfig.APPOINTMENTS_OPEN) {
+            if (followed) R.string.watch_remove else R.string.watch_add
+        } else {
+            if (followed) R.string.favourite_remove else R.string.favourite_add
+        },
+    )
     if (followed) {
         FilledTonalIconButton(
             onClick = onToggle,
@@ -209,10 +233,10 @@ fun FollowButton(followed: Boolean, onToggle: () -> Unit, modifier: Modifier = M
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             ),
-        ) { Icon(Icons.Filled.Notifications, contentDescription = description) }
+        ) { Icon(followedIcon(), contentDescription = description) }
     } else {
         IconButton(onClick = onToggle, modifier = modifier) {
-            Icon(Icons.Outlined.Notifications, contentDescription = description, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(notFollowedIcon(), contentDescription = description, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

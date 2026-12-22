@@ -1,0 +1,5 @@
+Alerts have stopped. The police now require a login with ID-porten to show free appointments, so the app can no longer look for them.
+• If you followed offices, you get one message about this. They are now favourites at the top of the list.
+• Free appointments and waiting times are gone from the app, and it no longer checks in the background.
+• New link to the police's booking page.
+• Office list, search, distances and map work as before.

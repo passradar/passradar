@@ -35,8 +35,7 @@ class BundledOffices(private val context: Context, private val json: Json) {
 
     fun find(id: String): Office? = byId[id]
 
-    fun forService(serviceId: String): List<Office> =
-        all.filter { it.services.isEmpty() || serviceId in it.services }
+    fun forService(serviceId: String): List<Office> = all.filter { it.offers(serviceId) }
 
     /** Adds positions to offices from the live list, which has none. */
     fun withPositions(offices: List<Office>): List<Office> = offices.map { office ->

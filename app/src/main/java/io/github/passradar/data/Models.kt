@@ -19,6 +19,8 @@ data class Office(
 ) {
     val addressLine: String
         get() = listOf(street, "$zip $city".trim()).filter { it.isNotBlank() }.joinToString(", ")
+
+    fun offers(serviceId: String): Boolean = services.isEmpty() || serviceId in services
 }
 
 @Serializable
@@ -76,6 +78,9 @@ data class Watch(
     val lastError: String? = null,
     val addedAt: Long = 0,
 ) {
+    /** The office alone, without what earlier checks found there. */
+    fun withoutSnapshot(): Watch = Watch(officeId = officeId, officeName = officeName, addedAt = addedAt)
+
     fun withSnapshot(dates: List<LocalDate>, now: Long): Watch = copy(
         knownDates = dates.map(LocalDate::toString),
         baselineDone = true,
@@ -121,6 +126,8 @@ data class AppSettings(
     val locationAsked: Boolean = false,
     /** Whether the user has been asked once to let the app run in the background. */
     val backgroundPromptShown: Boolean = false,
+    /** Whether the user has been told once that the alerts have stopped. */
+    val stopNoticeShown: Boolean = false,
 ) {
     val alertBefore: LocalDate? get() = alertBeforeDate?.let(::parseDateOrNull)
 

@@ -1,23 +1,24 @@
 <b>Ikke en offisiell app:</b> Passradar er laget uavhengig av Politiet og representerer ikke Politiet eller noen annen offentlig myndighet.
 
-Det er ofte fullbooket hos politiets pass- og ID-kontorer i uker og måneder, men avbestillinger skjer hele tiden. Passradar følger kontorene du kan reise til, og sier fra når det dukker opp en tidligere ledig time.
+<b>Appen viser ikke ledige timer og sender ikke varsler om dem.</b> Siden desember 2026 må du logge inn med ID-porten hos politiet for å se ledige timer, og da kan ikke Passradar lenger hente dem.
+
+Passradar hjelper deg å finne et pass- og ID-kontor: hvor kontorene ligger, hvilke som er nærmest deg, og hvilke som tilbyr det du trenger. Deretter går du videre til politiets nettside og bestiller timen der.
 
 <b>Funksjoner</b>
 <ul>
-<li>Varsel når det blir ledig en tidligere time ved kontorene du følger – følg så mange kontorer du vil</li>
-<li>Velg selv: alle tidligere timer, timer innen et antall uker, eller timer før en bestemt dato</li>
-<li>Ventetid for hvert kontor, med kontorene du følger øverst og resten sortert etter avstand fra deg</li>
-<li>Kart med fargekoder for ventetid (kartdata fra Kartverket)</li>
-<li>Kalender med ledige datoer og klokkeslett for hvert kontor</li>
-<li>Direktelenke til politiets timebestilling med kontor og tjeneste ferdig valgt</li>
-<li>Alle tjenestene i timebestillingen, for 1–9 personer</li>
-<li>Lyst og mørkt tema, moderne «liquid glass»-design</li>
-<li>Hjelp til å slå av batterioptimalisering og strømsparing, så varslene kommer fram i tide</li>
+<li>Liste over politiets pass- og ID-kontorer i hele landet, med adresse</li>
+<li>Kontorene nærmest deg først, med avstand</li>
+<li>Kart over kontorene (kartdata fra Kartverket)</li>
+<li>Søk etter kontor eller sted</li>
+<li>Velg hva du trenger time til, og se kontorene som tilbyr det</li>
+<li>Favoritter øverst i lista</li>
+<li>Lenke til politiets timebestilling, der du logger inn og bestiller selv</li>
+<li>Lyst og mørkt tema, på norsk og engelsk</li>
 <li>Virker på Android 5.0 og nyere</li>
 </ul>
 
 <b>Gratis og privat</b>
-Appen har åpen kildekode (GPL-3.0), ingen server, ingen konto, ingen reklame og ingen sporing. Telefonen sjekker selv politiets offentlige timebestilling, aldri oftere enn hvert 15. minutt og bare for kontorene du følger. Posisjonen din (omtrentlig) brukes bare til å regne ut avstander, og forlater aldri telefonen. Du bestiller timen selv på politiets nettside.
+Appen har åpen kildekode (GPL-3.0), ingen server, ingen konto, ingen reklame og ingen sporing. Det eneste den henter fra nettet, er kartet. Posisjonen din (omtrentlig) brukes bare til å regne ut avstander, og forlater aldri telefonen.
 
 <b>Kilde</b>
-Ledige timer, kontorer og tjenester hentes fra politiets offentlige timebestilling for pass og ID-kort. Politiets egen side om timebestilling: https://www.politiet.no/tjenester/pass-og-id-kort/bestille-endre-eller-avbestille-time-til-pass-og-id-kort
+Kontorer og tjenester ble hentet fra politiets timebestilling i oktober 2026, så enkelte opplysninger kan være endret siden. Politiets egen oversikt over passkontorer: https://www.politiet.no/tjenester/pass-og-id-kort/kontorer

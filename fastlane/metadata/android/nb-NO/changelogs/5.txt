@@ -1,0 +1,5 @@
+Varslene er stoppet. Politiet krever nå innlogging med ID-porten for å vise ledige timer, så appen kan ikke lenger se etter dem.
+• Fulgte du kontorer, får du én beskjed om dette. Kontorene ligger nå som favoritter øverst i lista.
+• Ledige timer og ventetider er borte fra appen, og den sjekker ikke lenger i bakgrunnen.
+• Lenken til politiets timebestilling er ny.
+• Kontorliste, søk, avstand og kart virker som før.

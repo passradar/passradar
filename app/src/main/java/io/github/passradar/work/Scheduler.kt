@@ -20,11 +20,13 @@ class Scheduler(context: Context) {
         infos.firstOrNull { !it.state.isFinished }?.nextScheduleTimeMillis?.takeIf { it in 1 until Long.MAX_VALUE }
     }
 
+    /** Cancels the periodic check, also one planned by an earlier version of the app. */
+    fun cancel() {
+        workManager.cancelUniqueWork(PERIODIC_WORK)
+    }
+
     fun apply(settings: AppSettings, hasActiveWatches: Boolean) {
-        if (!settings.backgroundEnabled || !hasActiveWatches) {
-            workManager.cancelUniqueWork(PERIODIC_WORK)
-            return
-        }
+        if (!settings.backgroundEnabled || !hasActiveWatches) return cancel()
         // 15 minutes is both Android's minimum and the most we want to ask of the booking system.
         val minutes = settings.intervalMinutes.coerceAtLeast(15).toLong()
         val request = PeriodicWorkRequestBuilder<CheckWorker>(minutes, TimeUnit.MINUTES)

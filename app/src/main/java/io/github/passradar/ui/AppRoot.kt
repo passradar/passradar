@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import io.github.passradar.BuildConfig
 import io.github.passradar.R
 import io.github.passradar.ui.glass.GlassNavItem
 import io.github.passradar.ui.glass.GlassNavigationBar
@@ -127,14 +128,16 @@ fun AppRoot(vm: AppViewModel) {
 
         GlassNavigationBar(
             backdrop = rootBackdrop,
-            items = listOf(
-                GlassNavItem(stringResource(R.string.tab_overview), Icons.AutoMirrored.Filled.List),
-                GlassNavItem(stringResource(R.string.tab_map), Icons.Filled.Place),
-                GlassNavItem(stringResource(R.string.tab_watches), Icons.Filled.Notifications, watches.size.takeIf { it > 0 }?.toString()),
-                GlassNavItem(stringResource(R.string.tab_settings), Icons.Filled.Settings),
-            ),
-            selectedIndex = tab.ordinal,
-            onSelect = { vm.selectTab(Tab.entries[it]) },
+            items = Tab.shown.map {
+                when (it) {
+                    Tab.Overview -> GlassNavItem(stringResource(R.string.tab_overview), Icons.AutoMirrored.Filled.List)
+                    Tab.Map -> GlassNavItem(stringResource(R.string.tab_map), Icons.Filled.Place)
+                    Tab.Watches -> GlassNavItem(stringResource(R.string.tab_watches), Icons.Filled.Notifications, watches.size.takeIf { it > 0 }?.toString())
+                    Tab.Settings -> GlassNavItem(stringResource(R.string.tab_settings), Icons.Filled.Settings)
+                }
+            },
+            selectedIndex = Tab.shown.indexOf(tab),
+            onSelect = { vm.selectTab(Tab.shown[it]) },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
@@ -162,7 +165,7 @@ fun AppRoot(vm: AppViewModel) {
         }
 
         KeyboardBackHandler()
-        BackgroundPrompt(vm, hasWatches = watches.isNotEmpty())
+        if (BuildConfig.APPOINTMENTS_OPEN) BackgroundPrompt(vm, hasWatches = watches.isNotEmpty())
     }
 }
 

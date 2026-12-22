@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -58,6 +60,7 @@ import io.github.passradar.data.PolitietApi
 import io.github.passradar.data.ServiceType
 import io.github.passradar.data.ThemeMode
 import io.github.passradar.ui.glass.GlassTitleBar
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -136,59 +139,13 @@ fun SettingsScreen(vm: AppViewModel, bottomSpace: Dp) {
                             headlineContent = { Text(service.name(locale)) },
                         )
                     }
-                }
-            }
-
-            item { SectionTitle(stringResource(R.string.settings_persons)) }
-            item {
-                GroupCard {
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FilledTonalIconButton(
-                            onClick = { vm.updateSettings { it.copy(persons = (it.persons - 1).coerceAtLeast(1)) } },
-                            enabled = settings.persons > 1,
-                        ) { Text("−", style = MaterialTheme.typography.titleLarge) }
-                        Text(
-                            pluralStringResource(R.plurals.persons, settings.persons, settings.persons),
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(horizontal = 20.dp),
-                        )
-                        FilledTonalIconButton(
-                            onClick = { vm.updateSettings { it.copy(persons = (it.persons + 1).coerceAtMost(AppSettings.MAX_PERSONS)) } },
-                            enabled = settings.persons < AppSettings.MAX_PERSONS,
-                        ) { Text("+", style = MaterialTheme.typography.titleLarge) }
+                    if (!BuildConfig.APPOINTMENTS_OPEN) {
+                        Hint(stringResource(R.string.settings_service_hint), Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
                     }
-                    Hint(stringResource(R.string.settings_persons_hint), Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
                 }
             }
 
-            item { SectionTitle(stringResource(R.string.settings_background_title)) }
-            item {
-                GroupCard {
-                    ListItem(
-                        colors = itemColors,
-                        modifier = Modifier.toggleable(value = settings.backgroundEnabled, role = Role.Switch) { on ->
-                            vm.updateSettings { it.copy(backgroundEnabled = on) }
-                        },
-                        headlineContent = { Text(stringResource(R.string.settings_background)) },
-                        trailingContent = { Switch(checked = settings.backgroundEnabled, onCheckedChange = null) },
-                    )
-                    for (minutes in AppSettings.Intervals) {
-                        val selected = settings.intervalMinutes == minutes
-                        ListItem(
-                            colors = itemColors,
-                            modifier = Modifier.selectable(selected = selected, enabled = settings.backgroundEnabled, role = Role.RadioButton) {
-                                vm.updateSettings { it.copy(intervalMinutes = minutes) }
-                            },
-                            leadingContent = { RadioButton(selected = selected, onClick = null, enabled = settings.backgroundEnabled) },
-                            headlineContent = { Text(intervalLabel(minutes).replaceFirstChar { it.titlecase(locale) }) },
-                        )
-                    }
-                    Hint(stringResource(R.string.settings_interval_hint), Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-                }
-            }
-
-            item { SectionTitle(stringResource(R.string.settings_background_running)) }
-            item { BackgroundRunCard(alwaysShow = true) }
+            if (BuildConfig.APPOINTMENTS_OPEN) checkSettings(vm, settings, locale, itemColors)
 
             item { SectionTitle(stringResource(R.string.settings_privacy)) }
             item {
@@ -210,11 +167,12 @@ fun SettingsScreen(vm: AppViewModel, bottomSpace: Dp) {
             item {
                 GroupCard {
                     Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(stringResource(R.string.about_text, stringResource(R.string.app_name)), style = MaterialTheme.typography.bodyMedium)
+                        val about = if (BuildConfig.APPOINTMENTS_OPEN) R.string.about_text else R.string.about_text_closed
+                        Text(stringResource(about, stringResource(R.string.app_name)), style = MaterialTheme.typography.bodyMedium)
                         Hint(stringResource(R.string.about_version, BuildConfig.VERSION_NAME))
                         Hint(stringResource(R.string.about_map))
                     }
-                    TextButton(onClick = { context.openUrl(PolitietApi.BOOKING_URL) }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                    TextButton(onClick = { context.openUrl(PolitietApi.bookingUrl(locale)) }, modifier = Modifier.padding(horizontal = 8.dp)) {
                         Text(stringResource(R.string.open_booking_site))
                     }
                     if (BuildConfig.SOURCE_URL.isNotBlank()) {
@@ -228,6 +186,60 @@ fun SettingsScreen(vm: AppViewModel, bottomSpace: Dp) {
         }
         GlassTitleBar(backdrop, stringResource(R.string.tab_settings), visible = scrolled)
     }
+}
+
+/** What only matters to the background checks. */
+private fun LazyListScope.checkSettings(vm: AppViewModel, settings: AppSettings, locale: Locale, itemColors: ListItemColors) {
+    item { SectionTitle(stringResource(R.string.settings_persons)) }
+    item {
+        GroupCard {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                FilledTonalIconButton(
+                    onClick = { vm.updateSettings { it.copy(persons = (it.persons - 1).coerceAtLeast(1)) } },
+                    enabled = settings.persons > 1,
+                ) { Text("−", style = MaterialTheme.typography.titleLarge) }
+                Text(
+                    pluralStringResource(R.plurals.persons, settings.persons, settings.persons),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
+                FilledTonalIconButton(
+                    onClick = { vm.updateSettings { it.copy(persons = (it.persons + 1).coerceAtMost(AppSettings.MAX_PERSONS)) } },
+                    enabled = settings.persons < AppSettings.MAX_PERSONS,
+                ) { Text("+", style = MaterialTheme.typography.titleLarge) }
+            }
+            Hint(stringResource(R.string.settings_persons_hint), Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+        }
+    }
+
+    item { SectionTitle(stringResource(R.string.settings_background_title)) }
+    item {
+        GroupCard {
+            ListItem(
+                colors = itemColors,
+                modifier = Modifier.toggleable(value = settings.backgroundEnabled, role = Role.Switch) { on ->
+                    vm.updateSettings { it.copy(backgroundEnabled = on) }
+                },
+                headlineContent = { Text(stringResource(R.string.settings_background)) },
+                trailingContent = { Switch(checked = settings.backgroundEnabled, onCheckedChange = null) },
+            )
+            for (minutes in AppSettings.Intervals) {
+                val selected = settings.intervalMinutes == minutes
+                ListItem(
+                    colors = itemColors,
+                    modifier = Modifier.selectable(selected = selected, enabled = settings.backgroundEnabled, role = Role.RadioButton) {
+                        vm.updateSettings { it.copy(intervalMinutes = minutes) }
+                    },
+                    leadingContent = { RadioButton(selected = selected, onClick = null, enabled = settings.backgroundEnabled) },
+                    headlineContent = { Text(intervalLabel(minutes).replaceFirstChar { it.titlecase(locale) }) },
+                )
+            }
+            Hint(stringResource(R.string.settings_interval_hint), Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+        }
+    }
+
+    item { SectionTitle(stringResource(R.string.settings_background_running)) }
+    item { BackgroundRunCard(alwaysShow = true) }
 }
 
 /** The phone's language, Norwegian or English. The screen restarts in the new language. */

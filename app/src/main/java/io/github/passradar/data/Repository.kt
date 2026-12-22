@@ -1,6 +1,7 @@
 package io.github.passradar.data
 
 import android.util.Log
+import io.github.passradar.BuildConfig
 import io.github.passradar.domain.Dates
 import io.github.passradar.domain.NewSlots
 import io.github.passradar.domain.WatchEvaluator
@@ -70,6 +71,7 @@ class Repository(
     fun findOffice(id: String): Office? = bundled.find(id)
 
     suspend fun refreshServices() {
+        if (!BuildConfig.APPOINTMENTS_OPEN) return
         val cache = store.services.first()
         if (cache != null && now() - cache.fetchedAt < SERVICES_MAX_AGE) return
         val services = api.services()
@@ -82,6 +84,7 @@ class Repository(
      * attempt counts too and the bundled list fills in meanwhile.
      */
     suspend fun refreshOffices(serviceId: String) {
+        if (!BuildConfig.APPOINTMENTS_OPEN) return
         val cache = store.offices.first()
         if (cache != null && cache.serviceId == serviceId && now() - cache.fetchedAt < OFFICES_MAX_AGE) return
         val offices = try {
@@ -165,6 +168,7 @@ class Repository(
             kept + fresh
         }
         reschedule()
+        if (!BuildConfig.APPOINTMENTS_OPEN) return
         for ((index, officeId) in added.withIndex()) {
             if (index > 0) delay(REQUEST_PAUSE_MS)
             try {
@@ -203,7 +207,28 @@ class Repository(
         store.updateWatches { list -> list.map { it.copy(knownDates = it.knownDates.sorted().drop(1)) } }
     }
 
+    /** Runs each time the app's process starts, also when a background job is what started it. */
+    suspend fun onAppStart() {
+        // A check planned by an earlier version isn't cancelled here: it may be what started the
+        // app, and it has to tell the user first. See stopChecks().
+        if (BuildConfig.APPOINTMENTS_OPEN) reschedule() else store.deleteFetched()
+    }
+
+    /**
+     * Ends the background checks that versions before 1.3.0 planned. The first of them to run
+     * after the update ends up here, and tells people who follow offices, once, that the alerts
+     * have stopped. Opening the app also does it: a card there says the same ([seenInApp]).
+     */
+    suspend fun stopChecks(seenInApp: Boolean) {
+        val told = seenInApp || store.settings.first().stopNoticeShown
+        if (!told && store.watches.first().isNotEmpty()) notifier.showStopNotice()
+        store.updateSettings { it.copy(stopNoticeShown = true) }
+        // Last, since it also stops the background check this may be running in.
+        scheduler.cancel()
+    }
+
     suspend fun reschedule() {
+        if (!BuildConfig.APPOINTMENTS_OPEN) return scheduler.cancel()
         val settings = store.settings.first()
         val active = store.watches.first().isNotEmpty() && !settings.alertExpired(Dates.today())
         scheduler.apply(settings, active)
@@ -258,7 +283,7 @@ class Repository(
             }
             slots to times
         }
-        notifier.showNewSlots(withTimes, query.service.id, today)
+        notifier.showNewSlots(withTimes, today)
         return CheckResult(checked = fetched.size, failed = errors.size, withNewSlots = found.size)
     }
 

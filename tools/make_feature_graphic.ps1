@@ -14,8 +14,8 @@ $meta = Join-Path $root "fastlane\metadata\android"
 $icon = [System.Drawing.Image]::FromFile((Join-Path $meta "en-US\images\icon.png"))
 
 $taglines = @{
-    "nb-NO" = "Få varsel når det blir ledig en tidligere time for pass og ID-kort"
-    "en-US" = "Get an alert when an earlier passport or ID card appointment opens up"
+    "nb-NO" = "Finn pass- og ID-kontorer nær deg"
+    "en-US" = "Find Norwegian passport and ID card offices near you"
 }
 
 foreach ($locale in $taglines.Keys) {

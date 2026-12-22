@@ -40,8 +40,9 @@ data class AvailabilityCache(
 )
 
 /** Everything the app remembers, stored as JSON in a preferences DataStore. */
-class Store(context: Context, private val json: Json) {
-    private val dataStore = context.applicationContext.dataStore
+class Store(private val dataStore: DataStore<Preferences>, private val json: Json) {
+
+    constructor(context: Context, json: Json) : this(context.applicationContext.dataStore, json)
 
     private val prefs: Flow<Preferences> = dataStore.data.catch { e ->
         if (e is IOException) emit(emptyPreferences()) else throw e
@@ -85,6 +86,20 @@ class Store(context: Context, private val json: Json) {
                 fullRefreshAt = fullRefreshAt ?: current.fullRefreshAt,
             )
             p[AVAILABILITY] = json.encodeToString(updated)
+        }
+    }
+
+    /**
+     * Deletes everything that came from the booking system: waiting times, the office and
+     * service lists, and the free dates seen at followed offices. The followed offices
+     * themselves and the settings stay.
+     */
+    suspend fun deleteFetched() {
+        dataStore.edit { p ->
+            p.remove(AVAILABILITY)
+            p.remove(OFFICES)
+            p.remove(SERVICES)
+            decode<List<Watch>>(p[WATCHES])?.let { list -> p[WATCHES] = json.encodeToString(list.map(Watch::withoutSnapshot)) }
         }
     }
 

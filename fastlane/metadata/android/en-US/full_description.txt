@@ -1,23 +1,24 @@
 <b>Not an official app:</b> Passradar is made independently and does not represent the Norwegian Police or any other government entity.
 
-Appointments at the Norwegian police's passport and ID offices are often booked up for weeks or months, but cancellations happen all the time. Passradar follows the offices you can travel to and tells you when an earlier appointment becomes free.
+<b>The app does not show free appointments and does not send alerts about them.</b> Since December 2026 you have to log in to the police's website with ID-porten (Norwegian electronic ID) to see free appointments, so Passradar can no longer fetch them.
+
+Passradar helps you find a passport and ID card office in Norway: where the offices are, which ones are nearest to you, and which ones offer what you need. You then continue to the police's website and book the appointment there.
 
 <b>Features</b>
 <ul>
-<li>Notifications when an earlier appointment opens up at the offices you follow – follow as many offices as you like</li>
-<li>Your choice: any earlier appointment, appointments within a number of weeks, or before a date</li>
-<li>Waiting time for every office, with the offices you follow on top and the rest sorted by distance from you</li>
-<li>Colour-coded map of waiting times (map data from Kartverket)</li>
-<li>Calendar of free dates and times for each office</li>
-<li>Opens the police's booking page with office and service already selected</li>
-<li>Every service in the booking system, for 1–9 people</li>
-<li>Light and dark theme, modern "liquid glass" design</li>
-<li>Helps you turn off battery optimisation and Battery Saver so alerts arrive on time</li>
+<li>List of the Norwegian police's passport and ID offices across the country, with addresses</li>
+<li>The offices nearest you first, with the distance</li>
+<li>Map of the offices (map data from Kartverket)</li>
+<li>Search by office or place</li>
+<li>Choose what you need an appointment for and see the offices that offer it</li>
+<li>Favourites at the top of the list</li>
+<li>Link to the police's booking page, where you log in and book yourself</li>
+<li>Light and dark theme, in Norwegian and English</li>
 <li>Works on Android 5.0 and newer</li>
 </ul>
 
 <b>Free and private</b>
-Open source (GPL-3.0), no server, no account, no ads and no tracking. Your phone checks the police's public appointment booking itself, never more often than every 15 minutes and only for the offices you follow. Your approximate location is only used to work out distances and never leaves the phone. You book the appointment yourself on the police's website.
+Open source (GPL-3.0), no server, no account, no ads and no tracking. The only thing it downloads is the map. Your approximate location is only used to work out distances and never leaves the phone.
 
 <b>Source</b>
-Free appointments, offices and services come from the Norwegian Police's public booking service for passports and ID cards. The police's own page about booking: https://www.politiet.no/tjenester/pass-og-id-kort/bestille-endre-eller-avbestille-time-til-pass-og-id-kort
+Offices and services were fetched from the Norwegian Police's booking service in October 2026, so some details may have changed since. The police's own list of passport offices: https://www.politiet.no/tjenester/pass-og-id-kort/kontorer
